@@ -1,0 +1,65 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+
+# Desktop and editor files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Local dependencies, caches and generated builds
+node_modules/
+.cache/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+*.log
+/dist/
+/build/
+/out/
+/.vercel/
+/.netlify/
+
+# Generated artwork, QA captures and recordings
+# Keep the published screenshots in assets/app and layers in assets/layers.
+/work/
+/tmp/
+/qa/
+/screenshots/
+/recordings/
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+
+# App installers, private test builds and site archives
+*.app/
+*.dSYM/
+*.dmg
+*.pkg
+*.ipa
+*.apk
+*.aab
+*.exe
+*.msi
+*.AppImage
+*.deb
+*.rpm
+*.zip
+*.tar.gz
+*.tgz
+*.7z
