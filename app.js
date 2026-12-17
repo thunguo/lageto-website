@@ -1,229 +1,201 @@
 (() => {
-  'use strict';
-  const $ = (selector, scope=document) => scope.querySelector(selector);
-  const $$ = (selector, scope=document) => Array.from(scope.querySelectorAll(selector));
-  const params = new URLSearchParams(location.search);
-  const capture = params.has('screenshot');
+  const $ = s => document.querySelector(s), all = s => Array.from(document.querySelectorAll(s));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const hover = matchMedia('(hover: hover) and (pointer: fine)');
-  const still = () => motion.matches || params.has('reducedMotion');
-  const header = $('header'), pass = $('.pass');
-  const scenes = $$('.scene').map(el=>({
-    el, sky:$('.sky',el), bank:$('.bank',el), words:$('.words,.opening,.finish',el),
-    shot:$('.screen',el), flights:$$('.flight',el), active:false
-  }));
-  const cuts = [[.102,.216],[.347,.461],[.592,.706],[.837,.951]];
-  const stops = [0,.267,.513,.755,1];
-  const clamp = n => Math.max(0,Math.min(n,1));
-  const ease = t=>t*t*(3-2*t);
-  const transform=(el,x,y,s=1,r=0)=>{
-    if(el)el.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+s.toFixed(4)+') rotate('+r.toFixed(3)+'deg)';
-  };
-  let px=0,py=0,tx=0,ty=0,raf=0,position=0,liveScene=0,settleTimer,travel=0;
-  const maxY=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
-  const resetScene=s=>{
-    if(!s.active)return;
-    s.el.style.visibility='hidden';
-    s.el.style.clipPath='none';
-    s.el.inert=true;
-    s.active=false;
-    for(const el of [s.sky,s.bank,s.words,s.shot,...s.flights])if(el){
-      el.style.willChange='auto';
-      el.style.transform='none';
-      el.style.filter='none';
-    }
-  };
-  function paint(i,p,cut,t,stillFrame,seam){
-    const s=scenes[i];
-    const w=innerWidth,h=innerHeight, narrow=w<=h, q=Math.min(w,h*1.65);
-    const start=i===0?0:cuts[i-1][1],end=i===4?1:cuts[i][0];
-    const u=stillFrame?0:clamp((p-start)/(end-start));
-    const entering=cut>=0&&i===cut+1, out=cut>=0&&i===cut;
-    const approach=entering?(1-t):0, away=out?t:0;
-    const x=stillFrame?0:px*q,y=stillFrame?0:py*h;
-    const k=(i%2)?-1:1;
-    const drift=u*.45+away-approach;
-    const planeWeight=i===0?.16:.095;
-    s.el.style.clipPath=entering?'inset('+seam.toFixed(4)+'% 0 0 0)':'none';
-    if(!s.active){
-      for(const el of [s.sky,s.bank,s.words,s.shot,...s.flights])if(el)el.style.willChange='transform';
-      s.el.style.visibility='visible';s.active=true;
-    }
-    s.el.inert=i!==liveScene||cut>=0;
-    const skyPan=i===4?.038:0;
-    transform(s.sky,-k*q*.022*drift+x*.005,h*(skyPan-.025*drift)+y*.007,1.018+.054*u+.08*away);
-    transform(s.bank,(-x*.018-k*q*.038*drift),h*(.047*u+.20*away+.115*approach)-y*.017,1.035+.09*u+.22*away);
-    transform(s.words,-x*.0025, -h*(.027*u+.26*away-.13*approach)-y*.003,1+.012*u);
-    s.words.style.opacity=String(1-ease(clamp(away*1.9))-ease(clamp(approach*1.9)));
-    if(s.shot){
-      transform(s.shot,-k*q*(.018*u+.08*away)+x*.009,h*(.034-.068*u+.14*approach-.12*away)+y*.011, .969+.045*u+.085*away);
-    }
-    s.flights.forEach((flight,j)=>{
-      const second=flight.classList.contains('twin-second');
-      const a=second?.66:1;
-      const small=flight.classList.contains('left-flight');
-      const speed=small?(narrow?.28:.039):planeWeight;
-      const scale=1+u*(small?-.24:.10)+away*.8-approach*.25;
-      const xdist=(speed*u+away*.58-approach*.42)*(narrow?.8:1);
-      const rise=(small?(narrow?.085:.24):i===3?.028:narrow?.062:.095)*u+away*(small?.86:.42)-approach*.32;
-      transform(flight,(xdist*q-.025*x)*a,-rise*h*a-y*.027,scale,-(small?14:6)*u-away*13);
-    });
-  }
-  function render(p){
-    let cut=-1,t=0,i=0;
-    const reduced=still();
-    for(let j=0;j<cuts.length;j++){
-      const [a,b]=cuts[j];
-      if(p>=b){i=j+1;continue;}
-      if(p>a){
-        t=ease((p-a)/(b-a));
-        if(reduced){if(t>=.5)i++;}
-        else cut=j;
-      }
-      break;
-    }
-    liveScene=cut>=0&&t>=.5?i+1:i;
-    const show=p>.006;
-    header.classList.toggle('on',show);
-    header.classList.toggle('deep',liveScene===2||liveScene===3);
-    header.inert=!show;
-    // Both flanks of the passing cloud start and finish completely off camera.
-    const depth=innerWidth<=innerHeight?.76:Math.max(innerWidth/innerHeight*.6469,1.0125);
-    const seam=100*((1-t)+(1-2*t)*depth*.74);
-    scenes.forEach((s,n)=>{
-      if(n===i||(cut>=0&&n===i+1))paint(n,p,cut,t,reduced,clamp(seam/100)*100);
-      else resetScene(s);
-    });
-    if(cut>=0){
-      const down=innerHeight*(seam/100-.5);
-      pass.classList.toggle('evening',i===2||i===1);
-      pass.style.visibility='visible';pass.style.willChange='transform';
-      transform(pass,0,down);
-      const focus=ease(clamp(1-Math.abs(.5-t)*4.7));
-      pass.style.filter=focus<.01?'none':'blur('+(focus*9).toFixed(2)+'px)';
-      // The two opaque hems overlap. Their shared seam masks the scene boundary.
-      const vx=innerWidth*(i%2?1:-1)*(t-.5)*.11;
-      transform($('.top',pass),vx,0,1);
-      transform($('.bottom',pass),-vx,0,1.002);
-    }else{
-      pass.style.visibility='hidden';pass.style.willChange='auto';pass.style.transform='none';pass.style.filter='none';
-    }
-    position=p;
-  }
-  let direct=params.has('p')?clamp(Number(params.get('p'))||0):null;
-  function draw(){
-    raf=0;
-    px+=(tx-px)*.12;py+=(ty-py)*.12;
-    render(direct??clamp(scrollY/maxY()));
-    if(Math.abs(tx-px)+Math.abs(ty-py)>.001)invalidate();
-  }
-  function invalidate(){if(!raf)raf=requestAnimationFrame(draw)}
-  function jump(index){
-    clearTimeout(settleTimer);
-    const to=stops[Math.max(0,Math.min(stops.length-1,index))];
-    direct=null;
-    window.scrollTo({top:to*maxY(),behavior:still()||capture?'instant':'smooth'});
-    invalidate();
-  }
-  let lastY=scrollY;
-  addEventListener('scroll',()=>{
-    if(capture&&direct!==null)return;
-    direct=null; travel=scrollY-lastY; lastY=scrollY;invalidate();
-    clearTimeout(settleTimer);
-    if(capture||still())return;
-    settleTimer=setTimeout(()=>{
-      const i=cuts.findIndex(([a,b])=>position>a&&position<b);
-      if(i<0||$('dialog[open]'))return;
-      const [a,b]=cuts[i];
-      const portion=(position-a)/(b-a);
-      const forward=travel>0||(travel===0&&portion>=.5);
-      window.scrollTo({top:(forward?b+.006:a-.006)*maxY(),behavior:'smooth'});
-    },240);
-  },{passive:true});
-  addEventListener('resize',invalidate);
-  motion.addEventListener('change',()=>{tx=ty=px=py=0;invalidate()});
-  addEventListener('pointermove',e=>{
-    if(!hover.matches||still()||capture||$('dialog[open]'))return;
-    tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1;invalidate();
-  },{passive:true});
-  document.documentElement.addEventListener('pointerleave',()=>{tx=ty=0;invalidate()});
-  $('#home').onclick=e=>{e.preventDefault();jump(0)};
-
-  const images=[
-    ['Review','在同一场对话里交接','Claude Code 改完代码后，Codex 顺着原来的要求继续审查。'],
-    ['COMPARE','同时听听不同方案','给多个助手同一个问题，选中一份回答就能沿着它继续。'],
-    ['GRAPH','把分工放到一张图上','左边继续聊，右边调整执行顺序、依赖和每一步的助手。'],
-    ['DIFF','并排核对实际改动','两份候选各自在独立副本里工作。看过差异，再决定合入哪一份。'],
-    ['DECIDE','在收件箱里做选择','各个会话需要你决定的事都会出现在这里。'],
-    ['Approval','让改动在批准后生效','先核对文件和修改内容，再批准、拒绝或补充意见。'],
-    ['FINISH','回到主会话继续','工作流结束后，沿着已经采纳的结果和审查意见继续讨论。']
+  const clamp = n => Math.max(0, Math.min(n, 1));
+  const stages = [
+    ['起稿','从一句话开始。','给播放器加上无缝切歌，别截掉上一首的尾音。'],
+    ['接力','换 Codex 来听听。','那现场录音呢？'],
+    ['讨论','掌声，留在哪一首？','两种做法都试试。'],
+    ['并行','两条路，同时试。'],
+    ['融合','两种场景，各取所长。'],
+    ['决定','只剩一件事，请你定。']
   ];
-  const gallery=$('#showcase'),preview=$('.preview'),shot=$('#bigshot'),zoom=$('#magnify');
-  let page=0;
-  function enlarge(on){
-    preview.classList.toggle('zoomed',on);
-    zoom.setAttribute('aria-pressed',String(on));zoom.setAttribute('aria-label',on?'适应窗口':'原尺寸查看');
-    preview.scrollLeft=on?(preview.scrollWidth-preview.clientWidth)/2:0;
-    preview.scrollTop=0;
+  const stops = all('.stops i');
+  const stage = $('.stage'), panels = all('.workspace>div');
+  let step = -1, length, frame = 0, choice = 2, playing, token = 0;
+
+  // A continuous calligraphic path. Each strand is a slight variation of the same gesture.
+  function strand(v, phase) {
+    const p = Math.sin(phase)*17, q = Math.cos(phase*1.7)*14;
+    return 'M-120 '+(898+v*70)+
+      ' C'+(495+v*40)+' '+(942-v*35)+' '+(581+v*42)+' '+(609+q)+' '+(691+v*58)+' '+(358+p)+
+      ' C'+(819+v*62)+' '+(69+p+v*68)+' '+(1116-v*38)+' '+(-76+v*69)+' '+(1180-v*41)+' '+(110+v*53+q)+
+      ' C'+(1254-v*60)+' '+(342+v*48)+' '+(759+v*46)+' '+(540+p+v*16)+' '+(527-v*48)+' '+(665+p-v*34)+
+      ' C'+(248-v*8)+' '+(843-v*50)+' '+(928+q)+' '+(943+v*34)+' 1430 '+(603+v*47);
   }
-  function select(n){
-    page=(n+images.length)%images.length;
-    const [name,title,body]=images[page];
-    enlarge(false);shot.alt=title;shot.src='assets/app/'+name+'.png';
-    $('.description strong').textContent=title;
-    $('.description p').textContent=body;
-    $$('.dots button').forEach((el,i)=>el.setAttribute('aria-current',String(i===page)));
+  const rail = $('#rail'), light = $('#light');
+  rail.setAttribute('d',strand(0,0));
+  length = rail.getTotalLength();
+  const paths = [];
+  for(let i=0;i<145;i++) {
+    const t = (i-72)/72;
+    const d = strand(t, i*.46);
+    const alpha = i%5 ? .37 : .64;
+    paths.push('<path d="'+d+'" stroke="url(#'+(i%4 ? 'strand':'fine')+')" stroke-opacity="'+alpha+'" stroke-width="'+(i%7 ? .93:1.7)+'"/>');
   }
-  images.forEach((item,i)=>{
-    const dot=document.createElement('button');
-    dot.setAttribute('aria-label',item[1]);dot.onclick=()=>select(i);
-    $('.dots').append(dot);
+  $('#silk').innerHTML = paths.join('');
+  const point = t => rail.getPointAtLength(t * length);
+  const tags = [point(.267),point(.584)];
+  all('.tag').forEach((tag,i)=>{
+    tag.style.left=tags[i].x/13+'%';
+    tag.style.top=tags[i].y/8.8+'%';
   });
-  $('.prev').onclick=()=>select(page-1);$('.next').onclick=()=>select(page+1);
-  zoom.onclick=shot.onclick=()=>enlarge(!preview.classList.contains('zoomed'));
-  let touch;
-  preview.ontouchstart=e=>{touch=e.touches[0].clientX};
-  preview.ontouchend=e=>{
-    if(preview.classList.contains('zoomed'))return;
-    const d=e.changedTouches[0].clientX-touch;if(Math.abs(d)>48)select(page-Math.sign(d));
-  };
-  function openSheet(modal){
-    $('dialog[open]')?.close();modal.showModal();modal.scrollTop=0;
-  }
-  $$('[data-gallery]').forEach(el=>el.onclick=()=>{select(+el.dataset.gallery);openSheet(gallery)});
-  $$('[data-open]').forEach(el=>el.onclick=()=>openSheet(document.getElementById(el.dataset.open)));
-  $$('[data-dismiss]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
-  $$('dialog').forEach(d=>d.addEventListener('click',e=>{
-    const r=d.getBoundingClientRect();
-    if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
-  }));
-  addEventListener('keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey)return;
-    if(gallery.open&&['ArrowLeft','ArrowRight'].includes(e.key)){
-      e.preventDefault();select(page+(e.key==='ArrowLeft'?-1:1));return;
+  function glint(progress){
+    if(motion.matches || progress<=0 || progress>=1) {
+      light.style.opacity=0;
+      return;
     }
-    if($('dialog[open]'))return;
-    const index=({ArrowRight:liveScene+1,ArrowLeft:liveScene-1,PageDown:liveScene+1,PageUp:liveScene-1,Home:0,End:4})[e.key];
-    if(index!==undefined){e.preventDefault();jump(index)}
+    const p=point(.267+.317*clamp(progress/.18));
+    const r=$('.figure').getBoundingClientRect();
+    let x=r.left+p.x*r.width/1300, y=r.top+p.y*r.height/880;
+    const t=clamp((progress-.18)/.82);
+    if(t){
+      const caret=$('#caret').getBoundingClientRect();
+      x+=(caret.left-x)*t+Math.sin(t*Math.PI)*Math.min(innerWidth*.12,145);
+      y+=(caret.top+caret.height/2-y)*t;
+    }
+    light.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+(1-.68*t)+')';
+    light.style.opacity=clamp(Math.min(progress,1-progress)*16);
+  }
+  const tabs = stages.map(([text],i) => {
+    const a=document.createElement('a');
+    a.textContent=text;
+    a.href='#'+stops[i].id;
+    $('.dock nav').append(a);
+    return a;
+  });
+  const icon = name => '<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
+  const setContext = show => {
+    $('#material').hidden = !show;
+    $('.context').setAttribute('aria-expanded',String(show));
+  };
+  function appear(el) {
+    if (motion.matches) return;
+    el.getAnimations().filter(a=>a.id==='reveal').forEach(a=>a.cancel());
+    el.animate([{opacity:.25,translate:'0 12px'},{opacity:1,translate:'0 0'}],
+      {id:'reveal',duration:390,easing:'cubic-bezier(.2,.75,.2,1)'});
+  }
+  function render(i) {
+    if(step===i) return;
+    stopPlayback();
+    step=i;
+    const panel=panels[Math.max(0,i-2)];
+    panels.forEach(node=>node.inert=node!==panel);
+    tabs.forEach((tab,j)=>i===j?tab.setAttribute('aria-current','step'):tab.removeAttribute('aria-current'));
+    stage.dataset.at=i;
+    $('#line').textContent=stages[i][1];
+    setContext(false);
+    appear($('#line'));
+    if(i<=2){
+      $('.input span').textContent=stages[i][2];
+      $('#actor').src=$(i?'.tag.two img':'.tag.one img').src;
+      $('#name').textContent=i?'Codex':'Claude Code';
+      appear($('.input'));
+      appear($('.tools>div'));
+    }
+  }
+  function sync(){
+    frame=0;
+    const y=-$('#story').getBoundingClientRect().top;
+    const span=stops[0].getBoundingClientRect().height;
+    const i=Math.min(5,Math.max(0,Math.floor(y/span+.49)));
+    render(i);
+    glint(1+y/$('#story').offsetTop);
+    if(playing && (playing.closest('#end') ? y<span*5.45 : y < -span || y>span*6.16)) stopPlayback();
+  }
+  function request(){ if(!frame) frame=requestAnimationFrame(sync); }
+  addEventListener('resize',request);
+  addEventListener('scroll',request,{passive:true});
+  function move(next){
+    const target = next<0 ? $('.hero') : stops[next] || $('#end');
+    target.scrollIntoView({block:'start'});
+  }
+  $('#prev').onclick=()=>move(step-1);
+  $('#next').onclick=$('.send').onclick=()=>move(step+1);
+  $('.context').onclick=()=>setContext($('#material').hidden);
+  const nodes=all('.network button'), originalHint=$('#hint').textContent;
+  nodes.forEach(button=>button.onclick=()=>{
+    const on=button.getAttribute('aria-pressed')!=='true';
+    nodes.forEach(other=>other.setAttribute('aria-pressed',String(other===button && on)));
+    $('#hint').textContent=on?button.dataset.hint:originalHint;
+    appear($('#hint'));
   });
 
-  const loader=$('#stage-loader');
-  if(capture)loader.style.display='none';
-  const loaded=img=>new Promise(resolve=>{
-    if(img.complete&&img.naturalWidth>0){resolve();return;}
-    const max=setTimeout(resolve,5000);
-    const done=()=>{clearTimeout(max);resolve()};
-    img.addEventListener('load',done,{once:true});img.addEventListener('error',done,{once:true});
-  });
-  if(direct!==null)window.scrollTo(0,direct*maxY());
-  render(direct??clamp(scrollY/maxY()));
-  const first=capture?$$('.scene img,header img,.pass img'):$$('.cover img');
-  Promise.all([...first.map(loaded),document.fonts.ready]).then(()=>{
-    loader.classList.add('gone');
-    if(!capture){
-      const warm=new Map($$('.scene:not(.cover) img').map(img=>[img.src,img]));
-      (async()=>{for(const img of warm.values())try{await img.decode()}catch{}})();
+  // The two envelopes share the same timeline as the music in sound.js.
+  function waveform(seconds){
+    const tracks=['',''];
+    for(let i=0;i<86;i++){
+      const t=(i+.5)*6/86;
+      const mix=seconds?clamp((t-3)/seconds+.5):Number(t>3);
+      const amplitude=.32+.43*Math.abs(Math.cos(i*.37))+.25*Math.sin(i*1.32);
+      [Math.cos(mix*Math.PI/2),Math.sin(mix*Math.PI/2)].forEach((gain,j)=>{
+        if(gain<.01) return;
+        const h=2+gain*amplitude*40;
+        tracks[j]+='M'+(3+i*6+j*1.2)+' '+(42-h)+'v'+h*2;
+      });
     }
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.id='screenshot-ready'}));
+    return '<svg viewBox="0 0 517 84" preserveAspectRatio="none" aria-hidden="true">'+
+      tracks.map((d,i)=>'<path d="'+d+'" stroke="url(#wave-'+(i?'b':'a')+')" opacity=".88" stroke-width="3.8" stroke-linecap="round"/>').join('')+'</svg>';
+  }
+  function stopPlayback(){
+    token++;
+    window.phraseAudio.stop();
+    if(!playing) return;
+    playing.setAttribute('aria-pressed','false');
+    playing.firstElementChild.innerHTML=icon('play');
+    playing.style.removeProperty('--t');
+    playing=null;
+  }
+  function player(button){
+    button.setAttribute('aria-pressed','false');
+    button.innerHTML='<span>'+icon('play')+'</span><span class="tape">'+waveform(+button.dataset.fade)+'</span>';
+    button.onclick=async()=>{
+      const stop=playing===button;
+      stopPlayback();
+      $('#error').textContent='';
+      if(stop) return;
+      playing=button;
+      const ticket=token;
+      button.firstElementChild.innerHTML=icon('stop');
+      button.setAttribute('aria-pressed','true');
+      try{
+        await window.phraseAudio.play(+button.dataset.fade, t=>button.style.setProperty('--t',t*100+'%'),stopPlayback);
+      } catch {
+        if(ticket!==token) return;
+        stopPlayback();
+        $('#error').textContent='声音暂时不可用，请重试。';
+        setTimeout(()=>$('#error').textContent='',2800);
+      }
+    };
+  }
+  all('.audio').forEach(player);
+  const options=all('[data-seconds]');
+  options.forEach(button=>button.onclick=()=>{
+    const value=+button.dataset.seconds;
+    if(choice===value) return;
+    stopPlayback();
+    choice=value;
+    options.forEach(o=>o.setAttribute('aria-pressed',String(+o.dataset.seconds===choice)));
+    all('.letter .audio,#end .audio').forEach(el=>{
+      el.dataset.fade=choice;
+      el.querySelector('.tape').innerHTML=waveform(choice);
+      appear(el.querySelector('.tape'));
+    });
+    $('.summary').textContent='现场专辑首尾相接，歌单交叉淡化 '+choice+' 秒。';
+    $('#badge').classList.remove('answered');
   });
+  $('#commit').onclick=()=>{
+    $('#badge').classList.add('answered');
+    move(6);
+  };
+  all('.beta').forEach(button=>button.onclick=()=>{
+    stopPlayback();
+    $('dialog').showModal();
+  });
+  $('dialog').onclick=e=>{ if(e.target===$('dialog')) $('dialog').close(); };
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopPlayback(); });
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ stopPlayback();setContext(false); }
+  });
+  sync();
 })();

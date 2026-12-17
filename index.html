@@ -1,156 +1,143 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Legato · 多个 AI 助手，同一场对话</title>
-<meta name="description" content="Mac 上的 AI 协作工作台。在同一个会话里切换 Claude Code、Codex 等本机工具，编排工作流，在收件箱里做决定。">
-<meta name="theme-color" content="#bdddf6">
-<link rel="icon" href="assets/Legato.png">
-<link rel="preload" as="image" href="assets/layers/day.webp">
-<link rel="preload" as="image" href="assets/Legato-Light.svg">
-<link rel="stylesheet" href="styles.css">
-<script src="app.js" defer></script>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Legato · 换个助手，接着写。</title>
+ <meta name="description" content="Mac 上的 AI 协作工作台。在同一个会话里切换 Claude Code、Codex 等本机工具，编排工作流，在收件箱里做决定。">
+ <meta name="theme-color" content="#ffffff">
+ <link rel="icon" href="assets/mark.png">
+ <link rel="stylesheet" href="styles.css">
+ <script src="sound.js" defer></script><script src="app.js" defer></script>
 </head>
-<body>
-<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
- <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 1.2c.18 1.37-.43 2.82-1.25 3.77-.83.97-2.14 1.68-3.43 1.57-.16-1.29.48-2.69 1.26-3.57.87-1.02 2.36-1.71 3.42-1.77ZM20.5 8.6a4.82 4.82 0 0 0-2.27 4.03c.01 3.09 2.75 4.13 2.79 4.14-.03.08-.43 1.48-1.45 3-.91 1.3-1.85 2.63-3.28 2.65-1.44.04-1.89-.84-3.54-.84-1.64 0-2.16.8-3.52.89-1.39.04-2.47-1.43-3.39-2.74C4 17.06 2.59 12.16 4.5 8.9c.98-1.59 2.64-2.62 4.47-2.66 1.4-.02 2.68.93 3.55.93.84 0 2.42-1.16 4.06-.98.68.04 2.61.26 3.92 2.41Z"/></symbol>
- <symbol id="tiles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></g></symbol>
- <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
- <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
- <symbol id="zoom" viewBox="0 0 24 24"><path d="M14 4h6v6m-6 10h6v-6M10 4H4v6m6 10H4v-6" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none"/></symbol>
+<body id="top">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12H21M14 5l7 7-7 7"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.95a1.8 1.8 0 0 1 2.7-1.6l12 7a1.9 1.9 0 0 1 0 3.3l-12 7A1.8 1.8 0 0 1 6 19Z"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+ <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7zm1 3h18"/></symbol>
+ <symbol id="mail" viewBox="0 0 24 24"><path d="M2 13L6 5h12l4 8v6H2v-6h6l2 3h4l2-3h6"/></symbol>
+ <linearGradient id="wave-a"><stop stop-color="#280cb1"/><stop offset="1" stop-color="#076bff"/></linearGradient>
+ <linearGradient id="wave-b"><stop stop-color="#006cff"/><stop offset="1" stop-color="#00dacc"/></linearGradient>
 </svg>
-<div id="stage-loader" aria-hidden="true"><img src="assets/Legato.png" alt=""></div>
-<header inert>
- <a href="#top" id="home" aria-label="Legato 首页"><img class="day-mark" src="assets/Legato-Light.svg" alt="Legato"><img class="night-mark" src="assets/Legato-Dark.svg" alt=""></a>
- <nav aria-label="产品"><button class="quiet" data-open="guide">使用指南</button><button class="pill ink" data-open="download"><svg><use href="#apple"/></svg>下载 Mac 版</button></nav>
-</header>
-<main id="top" aria-label="Legato 产品介绍">
- <div class="stage">
-  <section class="scene cover" aria-label="Legato">
-   <div class="frame">
-    <img class="sky" src="assets/layers/day.webp" alt="" fetchpriority="high">
-    <div class="view">
-     <div class="opening">
-      <h1><img class="cover-title" src="assets/Legato-Light.svg" alt="Legato" fetchpriority="high"></h1>
-      <p>多个 AI 助手，同一场对话。</p>
-      <div class="actions">
-       <button class="pill ink" data-open="download"><svg><use href="#apple"/></svg>下载 Mac 版</button>
-       <button class="pill glass" data-gallery="0"><svg><use href="#tiles"/></svg>产品导览</button>
+<main>
+ <section class="hero">
+  <header>
+   <img class="logo" src="assets/Legato-Light.svg" alt="Legato">
+   <nav><a href="#task">会话接力</a><a href="#parallel">并行比较</a><a href="#graph">工作流</a></nav>
+   <button class="beta" aria-haspopup="dialog">Mac 版内测 <svg><use href="#arrow"/></svg></button>
+  </header>
+  <div class="hero-body">
+   <div class="promise">
+    <h1>换个助手，<img src="assets/write.svg" alt="接着写。"></h1>
+    <p>在 Mac 上，让多个 AI 助手接力写代码。</p>
+    <a class="primary" href="#task">看一次接力 <svg><use href="#arrow"/></svg></a>
+   </div>
+   <div class="figure">
+    <svg viewBox="0 0 1300 880" preserveAspectRatio="none" fill="none" aria-hidden="true">
+     <defs>
+      <linearGradient id="strand" gradientUnits="userSpaceOnUse" x1="640" y1="950" x2="898" y2="-36">
+       <stop stop-color="#17109a"/><stop offset=".32" stop-color="#0369ff"/><stop offset=".5" stop-color="#00cde3"/><stop offset=".76" stop-color="#0555fb"/><stop offset="1" stop-color="#21089d"/>
+      </linearGradient>
+      <linearGradient id="fine" gradientUnits="userSpaceOnUse" x1="745" y1="115" x2="1098" y2="637"><stop stop-color="#00befe"/><stop offset=".45" stop-color="#1629e7"/><stop offset="1" stop-color="#00d7dc"/></linearGradient>
+     </defs>
+     <g id="silk"></g><path id="rail"/>
+    </svg>
+    <a class="tag one" href="#task"><img src="assets/claude.png" alt="">Claude Code</a>
+    <a class="tag two" href="#switch"><img src="assets/codex.png" alt="">Codex</a>
+   </div>
+  </div>
+ </section>
+ <section id="story" aria-label="无缝切歌开发示例">
+  <div class="stops" aria-hidden="true"><i id="task"></i><i id="switch"></i><i id="discuss"></i><i id="parallel"></i><i id="graph"></i><i id="inbox"></i></div>
+  <div class="stage" data-at="0">
+   <div class="aura"></div>
+   <div class="storybar">
+    <a href="#task" class="project"><svg><use href="#folder"/></svg>Player <span>/</span> 无缝切歌</a>
+    <a href="#inbox" class="mail"><svg><use href="#mail"/></svg> 收件箱 <span id="badge">1</span></a>
+   </div>
+   <div class="focus">
+    <h2 id="line" aria-live="polite">从一句话开始。</h2>
+    <div class="workspace">
+     <div class="chat">
+      <div class="thread">
+       <p class="ask">给播放器加上无缝切歌，别截掉上一首的尾音。</p>
+       <div class="answer"><b><img src="assets/claude.png" alt="">Claude Code</b><p>下一首提前加载，两首歌交叉淡化。</p><code>player.ts <em>+24</em></code></div>
+       <div class="answer follow"><b><img src="assets/codex.png" alt="">Codex</b><p>现场专辑的掌声会和下一首重叠。<br>让两首歌首尾相接，能保留原来的节奏。</p></div>
+      </div>
+      <div class="composer">
+       <div class="input"><span></span><i id="caret"></i></div>
+       <div class="tools">
+        <div><img id="actor" alt="" src="assets/claude.png"><strong id="name">Claude Code</strong></div>
+        <button class="context" aria-expanded="false" aria-controls="material">已接续上文</button>
+        <button class="send" aria-label="推进任务"><svg><use href="#arrow"/></svg></button>
+       </div>
+       <div id="material" hidden>上轮要求、player.ts 的改动和工具结果已交给 Codex。</div>
       </div>
      </div>
-     <div class="flight left-flight" aria-hidden="true">
-      <svg viewBox="0 0 480 260" class="trail" fill="none"><path d="M-22 54C104 116 175 250 277 180C369 117 218 84 236 156C252 222 350 192 465 61"/></svg>
-      <img class="jet" src="assets/layers/glider.webp" alt="">
+     <div class="pair panel" inert>
+      <article>
+       <b><img src="assets/codex.png" alt="">Codex</b>
+       <h3>首尾相接</h3><p>现场专辑，掌声自然延续。</p>
+       <button class="audio" data-fade="0" aria-label="试听首尾相接"></button>
+      </article>
+      <article>
+       <b><img src="assets/claude.png" alt="">Claude Code</b>
+       <h3>交叉淡化</h3><p>日常歌单，渐弱遇上渐强。</p>
+       <button class="audio" data-fade="2" aria-label="试听交叉淡化"></button>
+      </article>
      </div>
-     <div class="flight hero-flight" aria-hidden="true">
-      <svg viewBox="0 0 830 340" class="trail" fill="none"><path d="M-20 269C166 239 503 400 818 49"/></svg>
-      <img class="jet" src="assets/layers/glider.webp" alt="">
-     </div>
-    </div>
-    <img class="bank" src="assets/layers/cloud.webp" alt="" fetchpriority="high">
-   </div>
-  </section>
-  <section class="scene session" aria-labelledby="session" inert>
-   <div class="frame">
-    <img class="sky" src="assets/layers/alps.webp" alt="">
-    <div class="view">
-     <div class="chapter">
-      <div class="words">
-       <h2 id="session"><span>换个助手，</span><span>接着往下做。</span></h2>
-       <p>让 Claude Code 写代码，切到 Codex 做审查。之前的要求、代码改动和测试结果，都能跟着这场对话一起交接。</p>
-       <button class="more" data-gallery="0">看一次会话交接<svg><use href="#next"/></svg></button>
+     <div class="map panel" inert>
+      <div class="network">
+       <svg viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
+        <path pathLength="1" d="M123 160C254 160 214 58 313 58H506C622 58 561 160 686 160H886"/>
+        <path pathLength="1" d="M123 160C254 160 214 262 313 262H506C622 262 561 160 686 160H886"/>
+       </svg>
+       <button data-hint="先把下一首载入内存，切歌时不用等。">预加载</button>
+       <button data-hint="同一张现场专辑的相邻曲目，按录制顺序无缝播放。"><img src="assets/codex.png" alt="">现场顺接</button>
+       <button data-hint="其他歌单用交叉淡化过渡，时间由你决定。"><img src="assets/claude.png" alt="">歌单淡化</button>
+       <button data-hint="把两条规则写进同一个播放器，分开验证两种切歌方式。">整合测试</button>
+       <button data-hint="只剩一个选择，交叉淡化要持续几秒？"><svg><use href="#mail"/></svg>确认</button>
       </div>
-      <button class="screen" data-gallery="0" aria-label="放大会话交接截图"><img src="assets/app/Review.png" alt="Claude Code 写完代码后，Codex 在同一会话中审查改动"><svg><use href="#zoom"/></svg></button>
+      <p role="status" id="hint">让助手按播放场景整合两种做法。</p>
      </div>
-     <div class="flight passing" aria-hidden="true"><img class="jet" src="assets/layers/glider.webp" alt=""></div>
-    </div>
-    <img class="bank" src="assets/layers/cloud.webp" alt="">
-   </div>
-  </section>
-  <section class="scene workflow deep" aria-labelledby="flow" inert>
-   <div class="frame">
-    <img class="sky" src="assets/layers/dusk.webp" alt="">
-    <div class="view">
-     <div class="chapter">
-      <div class="words">
-       <h2 id="flow"><span>说出目标，</span><span>排好工作流。</span></h2>
-       <p>让主助手先画出执行图，你可以调整步骤、指定分工。拿不准的地方，交给两个助手并行尝试，再对比方案。</p>
-       <button class="more" data-gallery="3">对比两份方案<svg><use href="#next"/></svg></button>
-      </div>
-      <button class="screen" data-gallery="2" aria-label="放大工作流画布截图"><img src="assets/app/GRAPH.png" alt="会话与可调整的工作流画布并列显示"><svg><use href="#zoom"/></svg></button>
-     </div>
-     <div class="flight twin" aria-hidden="true"><img class="jet" src="assets/layers/glider.webp" alt=""></div>
-     <div class="flight twin-second" aria-hidden="true"><img class="jet" src="assets/layers/glider.webp" alt=""></div>
-    </div>
-    <img class="bank" src="assets/layers/cloudnight.webp" alt="">
-   </div>
-  </section>
-  <section class="scene inbox deep" aria-labelledby="inbox" inert>
-   <div class="frame">
-    <img class="sky" src="assets/layers/night.webp" alt="">
-    <div class="view">
-     <div class="chapter">
-      <div class="words">
-       <h2 id="inbox"><span>等你决定的，</span><span>都在收件箱。</span></h2>
-       <p>哪个方案更合适？这条命令能运行吗？带着上下文查看每个请求，直接批准、拒绝或追问，答复会回到原会话。</p>
-       <button class="more" data-gallery="5">查看一条审批<svg><use href="#next"/></svg></button>
-      </div>
-      <button class="screen" data-gallery="4" aria-label="放大收件箱截图"><img src="assets/app/DECIDE.png" alt="在收件箱查看待决定的方案并回复"><svg><use href="#zoom"/></svg></button>
-     </div>
-     <div class="flight descending" aria-hidden="true"><img class="jet" src="assets/layers/glider.webp" alt=""></div>
-    </div>
-    <img class="bank" src="assets/layers/cloudnight.webp" alt="">
-   </div>
-  </section>
-  <section class="scene finale" aria-labelledby="close" inert>
-   <div class="frame">
-    <img class="sky" src="assets/layers/landing.webp" alt="">
-    <div class="view">
-     <div class="finish">
-      <h2 id="close">从你的 Mac 开始。</h2>
-      <p>连接本机已有的 AI 助手，无需注册 Legato 账号。</p>
-      <div class="actions">
-       <button class="pill ink" data-open="download"><svg><use href="#apple"/></svg>下载 Mac 版</button>
-       <button class="pill glass" data-open="guide">接入指南<svg><use href="#next"/></svg></button>
+     <div class="inbox panel" inert>
+      <div class="letter">
+       <b><svg><use href="#mail"/></svg> 收件箱<span>Player</span></b>
+       <h3>歌单里的两首歌，交叠多久？</h3>
+       <div class="select" role="group" aria-label="交叉淡化时间">
+        <button data-seconds="1" aria-pressed="false">1 秒</button>
+        <button data-seconds="2" aria-pressed="true">2 秒</button>
+       </div>
+       <button class="audio" data-fade="2" aria-label="试听当前选择"></button>
+       <div class="choose"><small>现场专辑仍然首尾相接。</small><button class="primary" id="commit">确认并继续</button></div>
       </div>
      </div>
-     <div class="flight last-flight" aria-hidden="true">
-      <svg viewBox="0 0 480 260" class="trail" fill="none"><path d="M-22 54C104 116 175 250 277 180C369 117 218 84 236 156C252 222 350 192 465 61"/></svg>
-      <img class="jet" src="assets/layers/glider.webp" alt="">
-     </div>
     </div>
-    <img class="bank" src="assets/layers/cloud.webp" alt="">
    </div>
-  </section>
-  <div class="pass" aria-hidden="true"><div class="edge top"><img src="assets/layers/cloud.webp" alt=""><img class="blue" src="assets/layers/cloudnight.webp" alt=""></div><div class="edge bottom"><img src="assets/layers/cloud.webp" alt=""><img class="blue" src="assets/layers/cloudnight.webp" alt=""></div></div>
- </div>
+   <div class="dock">
+    <button id="prev" aria-label="上一步"><svg><use href="#arrow"/></svg></button>
+    <nav aria-label="跳到任务步骤"></nav>
+    <button id="next" aria-label="下一步"><svg><use href="#arrow"/></svg></button>
+   </div>
+  </div>
+ </section>
+ <section id="end">
+  <div>
+   <p class="done"><svg><use href="#check"/></svg> 无缝切歌 · 示例完成</p>
+   <h2>听听接起来的那一刻。</h2>
+   <button class="audio" data-fade="2" aria-label="试听歌单切歌效果"></button>
+   <p class="summary">现场专辑首尾相接，歌单交叉淡化 2 秒。</p>
+   <a href="#inbox" class="revise">更改选择</a>
+  </div>
+  <footer><a href="#top"><img class="logo" src="assets/Legato-Light.svg" alt="Legato 首页"></a><button class="beta">Mac 版内测 <svg><use href="#arrow"/></svg></button><a href="#top" class="reset">回到开头 ↑</a></footer>
+ </section>
 </main>
-<dialog id="showcase" aria-label="产品导览">
- <div class="gallery-body">
-  <div class="gallery-head"><span>产品导览</span><div><button id="magnify" class="round" aria-label="原尺寸查看" aria-pressed="false"><svg><use href="#zoom"/></svg></button><button class="round" data-dismiss aria-label="关闭导览"><svg><use href="#cross"/></svg></button></div></div>
-  <div class="preview"><img id="bigshot" src="assets/app/Review.png" alt=""></div>
-  <div class="gallery-foot"><button class="round prev" aria-label="上一张"><svg><use href="#next"/></svg></button><div class="description" aria-live="polite"><strong></strong><p></p></div><button class="round next" aria-label="下一张"><svg><use href="#next"/></svg></button></div>
-  <div class="dots" aria-label="跳到指定截图"></div>
- </div>
+<dialog aria-labelledby="beta-title">
+ <form method="dialog"><h2 id="beta-title">Mac 版正在内测</h2>
+ <p>暂未开放下载。这个示例在浏览器内运行，不会调用你的 AI 工具或修改项目。</p>
+ <p>使用正式应用时，会话记录保存在本机。助手可能按配置向服务商发送代码和工具结果，并消耗相应额度。</p>
+ <button class="primary">知道了</button></form>
 </dialog>
-<dialog id="download" class="sheet" aria-labelledby="get-legato">
- <button data-dismiss class="round" aria-label="关闭下载"><svg><use href="#cross"/></svg></button>
- <img class="symbol" src="assets/Legato.png" alt="">
- <h2 id="get-legato">测试版暂未公开</h2>
- <p>Legato for Mac 正在内测。你可以先通过产品导览，看看不同的 AI 助手如何在同一场对话中接力。</p>
- <button class="pill ink" data-gallery="0"><svg><use href="#tiles"/></svg>查看产品导览</button>
-</dialog>
-<dialog id="guide" class="sheet" aria-labelledby="guide-heading">
- <button data-dismiss class="round" aria-label="关闭指南"><svg><use href="#cross"/></svg></button>
- <h2 id="guide-heading">接入你的 AI 助手</h2>
- <p>准备一个已经登录的本机工具，就能开始。</p>
- <details open><summary>第一次使用</summary><p>打开 Legato，在「设置」中选择执行者并检查连接。按 ⌘ O 打开信任的项目，选择一个助手，发出第一条消息。</p></details>
- <details><summary>支持哪些工具？</summary><p>Codex、Claude Code、Antigravity、OpenCode、DeepSeek Harness、Kimi Code 和 Pi。也可以添加兼容 ACP 的本地工具。</p><p>各工具的原生能力和登录要求不同。Pi 目前支持只读对话。</p></details>
- <details><summary>切换后能保留哪些内容？</summary><p>在 Legato 发起的会话中，已完成的对话和相关工具结果会交给下一位助手。容量不足时可能压缩较早的记录，原始内容仍在本机。按 ⇧ ⌘ I 核对本轮材料。</p></details>
- <details><summary>数据会发往哪里？</summary><p>会话和项目记录保存在本机。执行任务时，所选助手可能按你的配置把输入、代码和工具结果发给其服务商，并消耗对应账号的额度。</p></details>
- <button class="pill ink" data-open="download">获取 Legato<svg><use href="#next"/></svg></button>
-</dialog>
-<noscript>Legato 测试版暂未公开。请开启 JavaScript 浏览产品导览。</noscript>
-</body>
-</html>
+<span id="light" aria-hidden="true"></span><p id="error" role="status"></p>
+</body></html>

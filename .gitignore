@@ -41,6 +41,8 @@ node_modules/
 /qa/
 /screenshots/
 /recordings/
+# Local design studies and standalone preview exports
+/legato-v2/
 /coverage/
 /playwright-report/
 /test-results/

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 118" role="img" aria-label="接着写。">
+ <defs><linearGradient id="ink" gradientUnits="userSpaceOnUse" x2="352" y2="18"><stop stop-color="#171383"/><stop offset=".4" stop-color="#064df6"/><stop offset=".77" stop-color="#007ff9"/><stop offset="1" stop-color="#01c8e4"/></linearGradient></defs>
+ <g transform="translate(16 6) skewX(-8)" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round">
+ <g stroke-width="8">
+ <path d="M4 28Q15 29 32 26 M20 7L20 88Q20 99 6 92 M3 61Q20 54 32 46 M61 6l5 8 M40 21Q67 20 89 17 M48 27l7 12 M79 24L68 41 M36 45Q68 45 96 41 M33 64Q73 63 98 59 M60 51L47 75Q69 80 91 94 M81 65Q74 93 33 98"/>
+ <path d="M136 6l7 9 M177 5l-9 12 M122 22Q160 21 190 18 M127 35L187 32 M114 49Q154 48 200 45 M157 24v18 M144 50Q136 73 113 84 M139 64Q164 62 188 60L188 97 M139 65v34 M140 75l46-3 M140 86l46-3 M139 97l48-3"/>
+ <path d="M219 13Q218 24 216 31 M222 14Q250 14 296 9L294 26 M241 26L235 53Q260 52 288 49Q294 48 293 54Q293 74 287 88Q284 100 262 93 M242 36L280 33 M217 76Q247 75 274 71"/>
+ <path d="M347 84C339 77 323 85 323 95C323 108 346 100 347 88Q347 84 342 83" stroke-width="6.9"/>
+ </g></g>
+</svg>
