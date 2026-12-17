@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 !.env.*.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.npmrc
+.netrc
 *.local
 *.pem
 *.key
@@ -23,16 +28,27 @@ Desktop.ini
 
 # Local dependencies, caches and generated builds
 node_modules/
+.npm/
+.pnpm-store/
 .cache/
 .parcel-cache/
 .vite/
+.esbuild/
+.eslintcache
+.stylelintcache
 *.tsbuildinfo
+*.js.map
+*.css.map
 *.log
 /dist/
 /build/
 /out/
 /.vercel/
 /.netlify/
+/.wrangler/
+
+# index.html loads tour.js and tour.css directly. Ship both with
+# tour.js.LEGAL.txt and keep package-lock.json for reproducible builds.
 
 # Generated artwork, QA captures and recordings
 /work/
@@ -40,6 +56,15 @@ node_modules/
 /qa/
 /screenshots/
 /recordings/
+/captures/
+/videos/
+/traces/
+/playwright/.auth/
+/.playwright-mcp/
+*.har
+/*.webm
+/*.mov
+/*.mp4
 /coverage/
 /playwright-report/
 /test-results/
