@@ -35,7 +35,6 @@ node_modules/
 /.netlify/
 
 # Generated artwork, QA captures and recordings
-# Keep the published screenshots in assets/app and layers in assets/layers.
 /work/
 /tmp/
 /qa/
@@ -63,3 +62,6 @@ node_modules/
 *.tar.gz
 *.tgz
 *.7z
+
+# Design review captures and local briefs
+/.impeccable/
